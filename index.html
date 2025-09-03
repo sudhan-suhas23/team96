@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spin the Wheel - Team Bonding</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      width: 520px;
+      position: relative;
+      z-index: 10;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+      color: #2c3e50;
+    }
+
+    #wheelCanvas {
+      border: 10px solid #2c3e50;
+      border-radius: 50%;
+      margin: 20px auto;
+      display: block;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .buttons {
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 18px;
+      margin: 0 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    #spinBtn {
+      background: #27ae60;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(39, 174, 96, 0.4);
+    }
+    #spinBtn:hover { background: #219150; }
+
+    #resetBtn {
+      background: #e74c3c;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(231, 76, 60, 0.4);
+    }
+    #resetBtn:hover { background: #c0392b; }
+
+    #result {
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 20px;
+      color: #2c3e50;
+    }
+
+    #question {
+      font-size: 20px;
+      margin-top: 15px;
+      font-style: italic;
+      color: #8e44ad;
+    }
+
+    canvas#confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="container">
+    <h2>🎡 Spin the Wheel - Team Bonding Edition</h2>
+    <canvas id="wheelCanvas" width="400" height="400"></canvas>
+
+    <div class="buttons">
+      <button id="spinBtn" onclick="spin()">SPIN</button>
+      <button id="resetBtn" onclick="resetWheel()">RESET</button>
+    </div>
+
+    <div id="result"></div>
+    <div id="question"></div>
+  </div>
+
+  <script>
+    let names = ["Nishanthi", "Pradeep", "Satish", "Gowthama", "Nidhanshu", "Kalyan", "Balakrishna", "Apoorv", "Sohaib", "Manoj"];
+    const allNames = [...names];
+
+    let questions = [
+      "What’s the funniest work-from-home moment you’ve had?",
+      "If you could swap jobs with anyone or any other job around the world, what would it be & why?",
+      "Which app do you check first thing in the morning?",
+      "If you had a personal assistant (BOT or human), what’s the first task you’d allocate?",
+      "What’s one productivity hack that never works for you?",
+      "If you could eat only one dish for a week, what would it be?",
+      "Street food vs. home-cooked meal → what’s your pick and why?",
+      "What’s the weirdest food combo you’ve ever tried and liked?",
+      "If our team had to open a food stall, what should we sell?",
+      "If you played a villain, which hero/superhero would you want to face-off against?",
+      "If we all went on a team trip, where would you take us?",
+      "What’s one hidden gem/place in your city you’d recommend?",
+      "Beaches, hills, deserts or Home → your vibe?",
+      "What's the funniest or most embarrassing autocorrect fail you've ever had?",
+      "What’s the strangest local superstition or custom you’ve seen?",
+      "If you could instantly master one silly talent, what would it be?",
+      "What’s the funniest excuse you’ve ever used to avoid something?",
+      "If you were invisible for a day, what would you do?",
+      "Share your most used emoji and explain why.",
+      "If you had to give yourself a movie title today, what would it be?",
+      "Which teammate would survive a zombie apocalypse longest?",
+      "Who in the team would you nominate to explain our projects to aliens?",
+      "If we made a movie about our team, what genre would it be?",
+      "Who would you want as your partner in a treasure hunt?",
+      "What’s one skill you’d love to learn from your teammates?"
+    ];
+    const allQuestions = [...questions];
+
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    let startAngle = 0, spinVelocity = 0, spinning = false;
+
+    // 🎉 Confetti setup
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+
+    let confetti = [];
+
+    function launchConfetti() {
+      confetti = [];
+      for (let i = 0; i < 150; i++) {
+        confetti.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          r: Math.random() * 6 + 4,
+          d: Math.random() * 200 + 50,
+          color: `hsl(${Math.random() * 360},100%,50%)`,
+          tilt: Math.random() * 10 - 10,
+          tiltAngleIncremental: Math.random() * 0.07 + 0.05,
+          tiltAngle: 0
+        });
+      }
+      requestAnimationFrame(drawConfetti);
+      setTimeout(() => confetti = [], 5000);
+    }
+
+    function drawConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confetti.forEach(c => {
+        confettiCtx.beginPath();
+        confettiCtx.fillStyle = c.color;
+        confettiCtx.ellipse(c.x, c.y, c.r, c.r / 2, Math.PI / 4, 0, 2 * Math.PI);
+        confettiCtx.fill();
+      });
+      updateConfetti();
+      if (confetti.length > 0) requestAnimationFrame(drawConfetti);
+    }
+
+    function updateConfetti() {
+      confetti.forEach(c => {
+        c.tiltAngle += c.tiltAngleIncremental;
+        c.y += (Math.cos(c.d) + 3 + c.r / 2) / 2;
+        c.x += Math.sin(c.tiltAngle) * 2;
+        if (c.y > confettiCanvas.height) {
+          c.y = -10;
+          c.x = Math.random() * confettiCanvas.width;
+        }
+      });
+    }
+
+    function drawWheel() {
+      if (names.length === 0) {
+        ctx.clearRect(0, 0, 400, 400);
+        ctx.fillStyle = "#2c3e50";
+        ctx.font = "22px Arial";
+        ctx.fillText("🎉 Game Over! 🎉", 130, 200);
+        document.getElementById("spinBtn").style.display = "none";
+        return;
+      }
+
+      const arc = Math.PI * 2 / names.length;
+      for (let i = 0; i < names.length; i++) {
+        const angle = startAngle + i * arc;
+        const gradient = ctx.createLinearGradient(0, 0, 400, 400);
+        gradient.addColorStop(0, i % 2 === 0 ? "#f39c12" : "#3498db");
+        gradient.addColorStop(1, i % 2 === 0 ? "#f1c40f" : "#2980b9");
+
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(200, 200);
+        ctx.arc(200, 200, 200, angle, angle + arc);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.strokeStyle = "black";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw name
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate(angle + arc / 2);
+        ctx.fillStyle = "#fff";
+
+        // Auto-adjust font size
+        let fontSize = 16;
+        ctx.font = `${fontSize}px Arial`;
+        let text = names[i];
+        let textWidth = ctx.measureText(text).width;
+        while (textWidth > 100) { // shrink until it fits
+          fontSize -= 1;
+          ctx.font = `${fontSize}px Arial`;
+          textWidth = ctx.measureText(text).width;
+        }
+
+        ctx.fillText(text, 120 - textWidth / 2, 5);
+        ctx.restore();
+      }
+
+      // Pointer arrow
+      ctx.fillStyle = "#e74c3c";
+      ctx.beginPath();
+      ctx.moveTo(190, 0);
+      ctx.lineTo(210, 0);
+      ctx.lineTo(200, 40);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function spin() {
+      if (spinning || names.length === 0 || questions.length === 0) return;
+
+      if (names.length === 1) {
+        assignLastPerson();
+        return;
+      }
+
+      spinVelocity = Math.random() * 0.3 + 0.25;
+      spinning = true;
+      document.getElementById("result").innerText = "";
+      document.getElementById("question").innerText = "";
+      requestAnimationFrame(animateSpin);
+    }
+
+    function animateSpin() {
+      if (spinVelocity > 0.002) {
+        startAngle += spinVelocity;
+        spinVelocity *= 0.97;
+        ctx.clearRect(0, 0, 400, 400);
+        drawWheel();
+        requestAnimationFrame(animateSpin);
+      } else {
+        spinning = false;
+        finishSpin();
+      }
+    }
+
+    function finishSpin() {
+      const arc = Math.PI * 2 / names.length;
+      const degrees = startAngle * 180 / Math.PI + 90;
+      const index = Math.floor((360 - (degrees % 360)) / (360 / names.length)) % names.length;
+      const selectedName = names[index];
+      assignQuestion(selectedName, index);
+    }
+
+    function assignQuestion(selectedName, index) {
+      const qIndex = Math.floor(Math.random() * questions.length);
+      const randomQuestion = questions[qIndex];
+
+      document.getElementById("result").innerText = "👉 Selected: " + selectedName;
+      document.getElementById("question").innerText = "❓ " + randomQuestion;
+
+      names.splice(index, 1);
+      questions.splice(qIndex, 1);
+
+      launchConfetti();
+
+      setTimeout(() => {
+        ctx.clearRect(0, 0, 400, 400);
+        drawWheel();
+      }, 2000);
+    }
+
+    function assignLastPerson() {
+      const selectedName = names[0];
+      const qIndex = Math.floor(Math.random() * questions.length);
+      const randomQuestion = questions[qIndex];
+
+      document.getElementById("result").innerText = "👉 Last Participant: " + selectedName;
+      document.getElementById("question").innerText = "❓ " + randomQuestion;
+
+      names = [];
+      questions.splice(qIndex, 1);
+
+      launchConfetti();
+
+      setTimeout(() => {
+        ctx.clearRect(0, 0, 400, 400);
+        drawWheel();
+      }, 2000);
+    }
+
+    function resetWheel() {
+      names = [...allNames];
+      questions = [...allQuestions];
+      ctx.clearRect(0, 0, 400, 400);
+      startAngle = 0;
+      document.getElementById("spinBtn").style.display = "inline-block";
+      drawWheel();
+      document.getElementById("result").innerText = "";
+      document.getElementById("question").innerText = "";
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
